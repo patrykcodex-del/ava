@@ -8,6 +8,7 @@ import {test} from 'tap';
 import Api from '../lib/api.js';
 import normalizeExtensions from '../lib/extensions.js';
 import {normalizeGlobs} from '../lib/globs.js';
+import {randomizeTestFiles} from '../lib/randomize-test-files.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const ROOT_DIR = path.join(__dirname, '..');
@@ -33,6 +34,25 @@ const options = [
 	{workerThreads: true},
 	{workerThreads: false},
 ];
+
+test('randomizes test files deterministically', async t => {
+	const seed = 'other';
+	const files = ['0.js', '1.js', '2.js'].map(file => path.join(__dirname, 'fixture/sort-tests', file));
+	const api = await apiCreator({
+		files: ['test-tap/fixture/sort-tests/*.js'],
+		randomize: true,
+		randomizeSeed: seed,
+		workerThreads: true,
+	});
+
+	api.on('run', ({data: plan}) => {
+		t.equal(plan.randomizeSeed, seed);
+		t.strictSame(plan.files, randomizeTestFiles(files, seed));
+	});
+
+	const runStatus = await api.run({files});
+	t.equal(runStatus.stats.passedTests, 3);
+});
 
 for (const opt of options) {
 	test(`fail-fast mode - workerThreads: ${opt.workerThreads} - single file & serial`, async t => {

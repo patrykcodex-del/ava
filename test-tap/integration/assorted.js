@@ -160,3 +160,12 @@ test('uses sortTestFiles to sort test files', t => {
 		t.end();
 	});
 });
+
+test('randomizes test files with a reproducible seed', t => {
+	execCli(['--randomize', '--randomize-seed=other'], {dirname: 'fixture/sort-tests'}, (error, stdout) => {
+		t.error(error);
+		t.match(stdout, /Randomized test file order with seed: other/);
+		t.match(stdout, /should run third[\s\S]+?should run second[\s\S]+?should run first/);
+		t.end();
+	});
+});
